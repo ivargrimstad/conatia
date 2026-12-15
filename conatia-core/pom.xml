@@ -81,6 +81,7 @@ Bundle-SymbolicName: org.eclipse.conatia.core
 Bundle-Name: Eclipse Conatia Core
 Export-Package: org.eclipse.conatia.*
 Import-Package: \
+  jakarta.enterprise.*;version="[4.1,6)",\
   !jakarta.validation.*,\
   !org.eclipse.microprofile.config.*,\
   *

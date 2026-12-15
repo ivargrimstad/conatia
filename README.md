@@ -3,7 +3,7 @@
 Eclipse Conatia is an implementation of
 [Jakarta Agentic Artificial Intelligence 1.0](https://github.com/jakartaee/agentic-ai).
 It is built entirely on CDI and has no runtime dependencies beyond what a Jakarta EE
-server provides. GlassFish 8 is the primary runtime.
+server provides. GlassFish 9 is the primary runtime.
 
 ```java
 @Agent
@@ -137,7 +137,7 @@ mvn -pl conatia-core test      # in-JVM tests on Weld SE only
 
 The TCK module unpacks GlassFish, copies the API and Conatia bundles into its `modules`
 directory, and runs every TCK test through the managed Arquillian adapter with
-`CONATIA_LLM_PROVIDER=tck`. Use JDK 21 for GlassFish 8.
+`CONATIA_LLM_PROVIDER=tck`. GlassFish 9 needs JDK 21 or later.
 
 ## License
 

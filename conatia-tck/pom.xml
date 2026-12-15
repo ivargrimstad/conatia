@@ -27,7 +27,7 @@
 
     <properties>
         <glassfish.root>${project.build.directory}</glassfish.root>
-        <glassfish.home>${glassfish.root}/glassfish8</glassfish.home>
+        <glassfish.home>${glassfish.root}/glassfish9</glassfish.home>
         <glassfish.modules>${glassfish.home}/glassfish/modules</glassfish.modules>
         <omnifish.arquillian.version>2.2.2</omnifish.arquillian.version>
         <maven.deploy.skip>true</maven.deploy.skip>
