@@ -1,0 +1,71 @@
+#
+# Copyright (c) 2026 Contributors to the Eclipse Foundation
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v. 2.0 which is available at
+# https://www.eclipse.org/legal/epl-2.0.
+#
+# SPDX-License-Identifier: EPL-2.0
+#
+
+# Builds Conatia and runs the Jakarta Agentic AI TCK against GlassFish with Conatia installed.
+
+name: TCK
+
+on:
+  push:
+    branches: [ main, glassfish-9 ]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # The API and TCK are published as snapshots only, so catch upstream changes daily.
+    - cron: '0 4 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tck:
+    name: TCK on GlassFish (JDK ${{ matrix.java }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # GlassFish 9 needs JDK 21 or later.
+        java: [ '21', '25' ]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and run the TCK
+        # -U picks up the latest API and TCK snapshots.
+        run: mvn --batch-mode --no-transfer-progress -U verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tck-reports-jdk${{ matrix.java }}
+          path: |
+            conatia-tck/target/surefire-reports/
+            conatia-core/target/surefire-reports/
+          if-no-files-found: ignore
+
+      - name: Upload GlassFish logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: glassfish-logs-jdk${{ matrix.java }}
+          path: conatia-tck/target/glassfish9/glassfish/domains/domain1/logs/
+          if-no-files-found: ignore
