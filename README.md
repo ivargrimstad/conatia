@@ -41,8 +41,9 @@ transactions.fire(transaction);   // runs one workflow
 
 ## Installing in GlassFish
 
-Copy two bundles into GlassFish and restart the server. Conatia goes into `glassfish/modules`,
-the way GlassFish ships Eclipse Krazo. The API goes into `glassfish/modules/autostart`:
+Copy two bundles into GlassFish, set one JVM option and restart the server. Conatia goes into
+`glassfish/modules`, the way GlassFish ships Eclipse Krazo. The API goes into
+`glassfish/modules/autostart`:
 
 ```sh
 mvn install
@@ -50,12 +51,24 @@ cp ~/.m2/repository/jakarta/agentic-ai/jakarta.agentic-ai-api/1.0.0-SNAPSHOT/jak
    $GLASSFISH_HOME/glassfish/modules/autostart/jakarta.agentic-ai-api.jar
 cp conatia-core/target/conatia-core-1.0.0-SNAPSHOT.jar \
    $GLASSFISH_HOME/glassfish/modules/conatia-core.jar
+$GLASSFISH_HOME/bin/asadmin create-jvm-options -Dfelix.fileinstall.noInitialDelay=true
+$GLASSFISH_HOME/bin/asadmin restart-domain
 ```
 
-The API must be in `autostart`. GlassFish decides which classes are beans from a class model that
-only sees packages of resolved bundles, and it resolves bundles in `modules` lazily. Without
-autostart, `@Agent` and `@WorkflowScoped` aren't recognised in the first deployment after a
+The API bundle must be resolved before the first application is deployed. GlassFish decides which
+classes are beans from a class model that only sees packages of resolved bundles. If the API bundle
+isn't resolved yet, `@Agent` and `@WorkflowScoped` aren't recognised in the first deployment after a
 restart, so agents without a built-in scope such as `@ApplicationScoped` are silently not discovered.
+
+- **The API goes in `autostart`.** GlassFish resolves bundles in `modules` lazily, but starts the
+  bundles in `autostart` when the server starts.
+- **The JVM option is needed too.** GlassFish starts the `autostart` bundles one at a time, in the
+  order the file system lists them, which differs between machines. Felix FileInstall, which is also
+  in `autostart`, holds a lock through its 5 second initial delay. If ConfigAdmin starts after it,
+  the start-level thread waits for that lock, so on some machines the API bundle is started only
+  about 5 seconds after the server, too late for an application deployed right after startup.
+  `felix.fileinstall.noInitialDelay=true` makes FileInstall scan at once instead of sleeping with
+  the lock held.
 
 Applications then depend on the API with `provided` scope:
 
@@ -138,8 +151,8 @@ mvn -pl conatia-core test      # in-JVM tests on Weld SE only
 ```
 
 The TCK module unpacks GlassFish, copies the API and Conatia bundles into its `modules`
-directory, and runs every TCK test through the managed Arquillian adapter with
-`CONATIA_LLM_PROVIDER=tck`. GlassFish 9 needs JDK 21 or later.
+directory, adds `-Dfelix.fileinstall.noInitialDelay=true` to the domain, and runs every TCK test
+through the managed Arquillian adapter with `CONATIA_LLM_PROVIDER=tck`. GlassFish 9 needs JDK 21 or later.
 
 ## License
 

@@ -170,6 +170,36 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <!--
+                            FileInstall's directory watcher holds a lock through its 5 second initial
+                            delay. When ConfigAdmin starts after FileInstall, its registration waits for
+                            that lock on Felix's start-level thread, which stalls every later bundle in
+                            modules/autostart. Where the file system lists the API bundle after those two,
+                            it is not resolved before the first deployment, whose @Agent and
+                            @WorkflowScoped classes are then not discovered. Without the initial delay,
+                            FileInstall scans at once and never sleeps holding the lock.
+                        -->
+                        <id>fileinstall-no-initial-delay</id>
+                        <phase>process-test-resources</phase>
+                        <goals>
+                            <goal>run</goal>
+                        </goals>
+                        <configuration>
+                            <target>
+                                <replaceregexp file="${glassfish.home}/glassfish/domains/domain1/config/domain.xml"
+                                               flags="g"
+                                               match="([ \t]*)(&lt;jvm-options&gt;-Dfelix\.fileinstall\.poll=[0-9]+&lt;/jvm-options&gt;)(?!\s*&lt;jvm-options&gt;-Dfelix\.fileinstall\.noInitialDelay)"
+                                               replace="\1\2&#10;\1&lt;jvm-options&gt;-Dfelix.fileinstall.noInitialDelay=true&lt;/jvm-options&gt;"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <!-- The tests live in the TCK jar, not in this project. -->
