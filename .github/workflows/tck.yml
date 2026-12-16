@@ -54,7 +54,7 @@ jobs:
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: tck-reports-jdk${{ matrix.java }}
           path: |
@@ -64,7 +64,7 @@ jobs:
 
       - name: Upload GlassFish logs
         if: failure()
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: glassfish-logs-jdk${{ matrix.java }}
           path: conatia-tck/target/glassfish9/glassfish/domains/domain1/logs/
